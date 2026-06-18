@@ -1,0 +1,1309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>AquaEquity — Smart Water Management</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=Syne:wght@700;800&family=Noto+Sans+Devanagari:wght@400;600&family=Noto+Sans+Tamil:wght@400;600&family=Noto+Sans+Telugu:wght@400;600&family=Noto+Sans+Kannada:wght@400;600&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+:root{
+  /* ── Refined slate-ocean palette ── */
+  --bg:        #07111e;
+  --bg2:       #0d1d30;
+  --bg3:       #132640;
+  --card:      #0f1e33;
+  --card2:     #162944;
+  --border:    #1c3454;
+  --border2:   #25466e;
+
+  /* Accent: aquamarine + amber */
+  --aqua:      #2dd4bf;
+  --aqua2:     #14b8a6;
+  --aqua3:     #0d9488;
+  --amber:     #f59e0b;
+  --amber2:    #d97706;
+
+  /* Semantic */
+  --red:       #f87171;
+  --red2:      #ef4444;
+  --orange:    #fb923c;
+  --yellow:    #fbbf24;
+  --green:     #34d399;
+  --blue:      #60a5fa;
+  --purple:    #a78bfa;
+
+  /* Text */
+  --text:      #e2eef7;
+  --text2:     #7fa8c4;
+  --text3:     #4a7394;
+
+  --radius:    14px;
+  --radius2:   9px;
+  --shadow:    0 6px 32px rgba(0,0,0,0.5);
+}
+
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);overflow:hidden}
+.screen{position:fixed;inset:0;display:none;flex-direction:column;overflow:hidden}
+.screen.active{display:flex}
+
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-track{background:var(--bg2)}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:4px}
+
+/* ═══════════════════════════════════════
+   LANGUAGE SCREEN
+═══════════════════════════════════════ */
+#screen-lang{
+  background: radial-gradient(ellipse 80% 60% at 50% -10%, rgba(45,212,191,0.12) 0%, transparent 70%),
+              radial-gradient(ellipse 60% 50% at 80% 80%, rgba(245,158,11,0.06) 0%, transparent 60%),
+              var(--bg);
+  align-items:center;justify-content:center
+}
+.lang-container{text-align:center;max-width:540px;padding:40px 24px;width:100%}
+.lang-drop{font-size:64px;margin-bottom:4px;filter:drop-shadow(0 0 24px rgba(45,212,191,0.6))}
+.lang-title{font-family:'Syne',sans-serif;font-size:46px;font-weight:800;
+  background:linear-gradient(135deg,var(--aqua),var(--blue));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  letter-spacing:-2px;line-height:1}
+.lang-sub{color:var(--text2);font-size:15px;margin:10px 0 36px;font-weight:400}
+.lang-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:28px}
+.lang-btn{
+  background:var(--card);border:1.5px solid var(--border);color:var(--text2);
+  padding:14px 8px;border-radius:12px;cursor:pointer;font-size:14px;font-weight:600;
+  transition:all 0.18s;font-family:inherit;line-height:1.3
+}
+.lang-btn:hover{border-color:var(--aqua);color:var(--aqua);transform:translateY(-2px);background:var(--card2)}
+.lang-btn.selected{border-color:var(--aqua);background:rgba(45,212,191,0.1);color:var(--aqua)}
+.lang-hint{color:var(--text3);font-size:12px;margin-bottom:20px}
+.btn-primary{
+  background:linear-gradient(135deg,var(--aqua),var(--aqua2));color:#071818;
+  border:none;padding:14px 40px;border-radius:10px;font-weight:700;font-size:15px;
+  cursor:pointer;font-family:inherit;transition:all 0.2s;letter-spacing:0.3px
+}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(45,212,191,0.35)}
+
+/* ═══════════════════════════════════════
+   LOGIN SCREEN
+═══════════════════════════════════════ */
+#screen-login{
+  background: radial-gradient(ellipse 70% 50% at 30% 20%, rgba(96,165,250,0.07) 0%, transparent 60%),
+              radial-gradient(ellipse 50% 40% at 75% 75%, rgba(45,212,191,0.06) 0%, transparent 60%),
+              var(--bg);
+  align-items:center;justify-content:center
+}
+.login-wrap{width:100%;max-width:420px;padding:32px 24px}
+.login-logo-row{text-align:center;margin-bottom:32px}
+.login-logo-row .drop{font-size:44px;filter:drop-shadow(0 0 16px rgba(45,212,191,0.5))}
+.login-logo-row .brand{font-family:'Syne',sans-serif;font-size:30px;font-weight:800;
+  background:linear-gradient(135deg,var(--aqua),var(--blue));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.login-logo-row .sub{color:var(--text2);font-size:13px;margin-top:4px}
+
+/* Role tabs */
+.role-tabs{display:flex;gap:6px;margin-bottom:20px;background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:5px}
+.role-tab{flex:1;padding:9px;border-radius:8px;text-align:center;cursor:pointer;font-size:12px;font-weight:600;color:var(--text3);transition:all 0.2s;border:none;background:none;font-family:inherit}
+.role-tab.active{background:var(--card2);color:var(--aqua);border:1px solid var(--border2)}
+.role-tab:hover:not(.active){color:var(--text)}
+
+/* Login form */
+.login-form{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:24px}
+.login-form-title{font-size:16px;font-weight:700;margin-bottom:4px;display:flex;align-items:center;gap:8px}
+.login-form-desc{font-size:12px;color:var(--text3);margin-bottom:20px}
+.field{margin-bottom:14px}
+.field label{display:block;font-size:12px;color:var(--text2);font-weight:600;margin-bottom:6px;letter-spacing:0.3px}
+.field input{
+  width:100%;background:var(--bg2);border:1.5px solid var(--border);border-radius:8px;
+  padding:11px 14px;color:var(--text);font-size:14px;font-family:inherit;outline:none;
+  transition:border-color 0.2s
+}
+.field input:focus{border-color:var(--aqua)}
+.field input::placeholder{color:var(--text3)}
+.login-btn{
+  width:100%;background:linear-gradient(135deg,var(--aqua),var(--aqua2));color:#071818;
+  border:none;padding:12px;border-radius:9px;font-weight:700;font-size:14px;
+  cursor:pointer;font-family:inherit;transition:all 0.2s;margin-top:4px
+}
+.login-btn:hover{transform:translateY(-1px);box-shadow:0 6px 20px rgba(45,212,191,0.3)}
+.login-btn:disabled{opacity:0.5;cursor:not-allowed;transform:none}
+.login-error{color:var(--red);font-size:12px;margin-top:10px;display:none;padding:8px 12px;background:rgba(248,113,113,0.08);border-radius:7px;border:1px solid rgba(248,113,113,0.2)}
+.hint-box{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:12px 14px;margin-top:12px}
+.hint-box p{font-size:11px;color:var(--text3);line-height:1.6}
+.hint-box strong{color:var(--text2)}
+.login-change{text-align:center;margin-top:16px}
+.login-change button{background:none;border:none;color:var(--text3);font-size:12px;cursor:pointer;font-family:inherit;text-decoration:underline}
+
+/* ═══════════════════════════════════════
+   MAIN APP
+═══════════════════════════════════════ */
+#screen-app{background:var(--bg);flex-direction:row}
+.sidebar{width:216px;background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0}
+.sidebar-header{padding:18px 14px 14px;border-bottom:1px solid var(--border)}
+.sidebar-logo{font-family:'Syne',sans-serif;font-size:19px;font-weight:800;
+  background:linear-gradient(135deg,var(--aqua),var(--blue));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  display:flex;align-items:center;gap:7px}
+.sidebar-logo span{-webkit-text-fill-color:initial;font-size:20px}
+.sidebar-role{font-size:10px;color:var(--aqua);margin-top:5px;background:rgba(45,212,191,0.08);
+  border:1px solid rgba(45,212,191,0.2);border-radius:20px;padding:2px 9px;display:inline-block;font-weight:600}
+.sidebar-user{font-size:11px;color:var(--text3);margin-top:3px}
+
+.sidebar-nav{flex:1;overflow-y:auto;padding:10px 7px}
+.nav-section{font-size:9px;color:var(--text3);font-weight:700;letter-spacing:1.2px;text-transform:uppercase;padding:10px 8px 5px}
+.nav-item{display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:9px;cursor:pointer;color:var(--text2);font-size:13px;font-weight:500;transition:all 0.15s;margin-bottom:1px;border:1px solid transparent}
+.nav-item:hover{background:var(--bg3);color:var(--text)}
+.nav-item.active{background:linear-gradient(135deg,rgba(45,212,191,0.12),rgba(96,165,250,0.08));color:var(--aqua);border-color:rgba(45,212,191,0.18)}
+.nav-icon{font-size:16px;width:20px;text-align:center;flex-shrink:0}
+.nav-badge{margin-left:auto;background:var(--red2);color:white;font-size:9px;font-weight:700;padding:2px 5px;border-radius:8px}
+
+.sidebar-bottom{padding:10px 7px;border-top:1px solid var(--border)}
+.lang-btn-sm{width:100%;display:flex;align-items:center;gap:7px;padding:8px 10px;background:var(--bg3);border:1px solid var(--border);border-radius:8px;color:var(--text2);font-size:12px;cursor:pointer;font-family:inherit;transition:all 0.2s}
+.lang-btn-sm:hover{border-color:var(--aqua);color:var(--aqua)}
+.logout-btn{width:100%;display:flex;align-items:center;gap:7px;padding:8px 10px;background:none;border:1px solid var(--border);border-radius:8px;color:var(--text3);font-size:12px;cursor:pointer;font-family:inherit;transition:all 0.2s;margin-top:5px}
+.logout-btn:hover{border-color:var(--red);color:var(--red)}
+
+.main-content{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.topbar{height:58px;background:var(--bg2);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 22px;gap:14px;flex-shrink:0}
+.topbar-title{font-size:17px;font-weight:700;flex:1}
+.topbar-status{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--text2)}
+.status-dot{width:7px;height:7px;border-radius:50%;background:var(--green);animation:blink 2s ease-in-out infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0.3}}
+.topbar-btn{
+  background:linear-gradient(135deg,var(--aqua),var(--aqua2));color:#071818;
+  border:none;padding:8px 18px;border-radius:9px;font-weight:700;font-size:13px;
+  cursor:pointer;font-family:inherit;transition:all 0.2s;white-space:nowrap
+}
+.topbar-btn:hover{transform:translateY(-1px);box-shadow:0 4px 16px rgba(45,212,191,0.35)}
+.topbar-btn:disabled{opacity:0.5;cursor:not-allowed;transform:none}
+
+.scroll-content{flex:1;overflow-y:auto;padding:18px 22px}
+
+/* ═══════════════════════════════════════
+   CARDS & STATS
+═══════════════════════════════════════ */
+.stat-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:18px}
+.stat-value{font-size:30px;font-weight:700}
+.stat-label{font-size:11px;color:var(--text2);margin-top:4px}
+.stat-icon{font-size:24px;margin-bottom:8px}
+.stat-card.red{border-color:rgba(248,113,113,0.35);background:linear-gradient(135deg,rgba(248,113,113,0.06),var(--card))}
+.stat-card.amber{border-color:rgba(245,158,11,0.35);background:linear-gradient(135deg,rgba(245,158,11,0.06),var(--card))}
+.stat-card.blue{border-color:rgba(96,165,250,0.35);background:linear-gradient(135deg,rgba(96,165,250,0.06),var(--card))}
+.stat-card.green{border-color:rgba(52,211,153,0.35);background:linear-gradient(135deg,rgba(52,211,153,0.06),var(--card))}
+
+.section-title{font-size:18px;font-weight:700;margin-bottom:14px;display:flex;align-items:center;gap:9px}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+
+/* Zone cards */
+.zone-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:10px;transition:border-color 0.2s}
+.zone-card.anomaly{border-left:3px solid var(--red)}
+.zone-card.critical{border-left:3px solid var(--orange)}
+.zone-card.ok{border-left:3px solid var(--green)}
+.zone-name{font-size:15px;font-weight:700}
+.zone-ward{font-size:11px;color:var(--text3);margin-top:2px}
+.zone-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:10px}
+.zone-badges{display:flex;gap:5px;flex-wrap:wrap}
+
+.badge{font-size:10px;font-weight:700;padding:3px 8px;border-radius:20px}
+.badge-red{background:rgba(248,113,113,0.12);color:var(--red);border:1px solid rgba(248,113,113,0.3)}
+.badge-amber{background:rgba(245,158,11,0.12);color:var(--amber);border:1px solid rgba(245,158,11,0.3)}
+.badge-yellow{background:rgba(251,191,36,0.12);color:var(--yellow);border:1px solid rgba(251,191,36,0.3)}
+.badge-aqua{background:rgba(45,212,191,0.12);color:var(--aqua);border:1px solid rgba(45,212,191,0.3)}
+.badge-blue{background:rgba(96,165,250,0.12);color:var(--blue);border:1px solid rgba(96,165,250,0.3)}
+.badge-green{background:rgba(52,211,153,0.12);color:var(--green);border:1px solid rgba(52,211,153,0.3)}
+.badge-gray{background:rgba(74,115,148,0.12);color:var(--text3);border:1px solid rgba(74,115,148,0.3)}
+
+.supply-bar{height:5px;background:var(--bg3);border-radius:3px;overflow:hidden;margin-top:4px}
+.supply-fill{height:100%;border-radius:3px;transition:width 0.8s ease}
+.supply-fill.low{background:var(--red)}
+.supply-fill.medium{background:var(--yellow)}
+.supply-fill.high{background:var(--aqua)}
+
+.zone-stats{display:flex;gap:14px;font-size:11px;color:var(--text2);flex-wrap:wrap;margin-top:8px}
+
+/* Buttons */
+.btn-sm{padding:7px 14px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;border:none;font-family:inherit;transition:all 0.2s}
+.btn-sm:hover{transform:translateY(-1px)}
+.btn-aqua{background:linear-gradient(135deg,var(--aqua),var(--aqua2));color:#071818}
+.btn-amber{background:linear-gradient(135deg,var(--amber),var(--amber2));color:#1a0d00}
+.btn-red{background:linear-gradient(135deg,var(--red),var(--red2));color:white}
+.btn-outline{background:transparent;border:1px solid var(--border2);color:var(--text2)}
+.btn-outline:hover{border-color:var(--aqua);color:var(--aqua)}
+.btn-wide{width:100%;font-size:14px;padding:12px;border-radius:9px}
+
+/* Map */
+#map-container{height:270px;border-radius:var(--radius);overflow:hidden;border:1px solid var(--border);margin-bottom:18px}
+#map{height:100%;width:100%}
+.leaflet-container{background:#0d1d30 !important}
+.map-row{display:grid;grid-template-columns:1fr 260px;gap:14px;margin-bottom:18px}
+
+/* AI box */
+.ai-box{background:linear-gradient(135deg,rgba(45,212,191,0.04),rgba(96,165,250,0.04));border:1px solid rgba(45,212,191,0.18);border-radius:var(--radius);padding:14px;margin:14px 0}
+.ai-box-header{display:flex;align-items:center;gap:7px;margin-bottom:7px;font-size:11px;font-weight:700;color:var(--aqua);text-transform:uppercase;letter-spacing:0.5px}
+.ai-box-text{font-size:13px;line-height:1.75;color:var(--text)}
+
+/* Redistribution */
+.redist-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:10px}
+.redist-flow{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.redist-zone{flex:1;padding:10px 12px;border-radius:9px;font-size:13px;font-weight:600}
+.redist-from{background:rgba(45,212,191,0.08);border:1px solid rgba(45,212,191,0.25);color:var(--aqua)}
+.redist-to{background:rgba(248,113,113,0.08);border:1px solid rgba(248,113,113,0.25);color:var(--red)}
+.redist-amount{font-size:22px;font-weight:800;color:var(--aqua);text-align:center;flex-shrink:0}
+.redist-reason{font-size:12px;color:var(--text2);margin-top:4px;line-height:1.5}
+
+/* Priority ranking */
+.priority-item{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;margin-bottom:9px;display:flex;align-items:flex-start;gap:14px}
+.priority-rank{font-size:26px;flex-shrink:0;width:36px;text-align:center}
+.priority-info{flex:1}
+.priority-score{font-size:22px;font-weight:800;color:var(--aqua)}
+.score-label{font-size:10px;color:var(--text3)}
+
+/* Tanker */
+.tanker-card{background:linear-gradient(135deg,rgba(245,158,11,0.06),var(--card));border:1px solid rgba(245,158,11,0.28);border-radius:var(--radius);padding:16px;margin-bottom:10px}
+.tanker-confirm-box{background:rgba(52,211,153,0.08);border:1px solid rgba(52,211,153,0.25);border-radius:9px;padding:11px 14px;margin-top:10px;display:none}
+.tanker-confirm-box p{font-size:13px;color:var(--green);line-height:1.6}
+
+/* Contamination */
+.contam-card{background:var(--card);border-radius:var(--radius);padding:16px;margin-bottom:10px}
+.contam-card.high{border:1px solid rgba(245,158,11,0.35)}
+.contam-card.critical{border:1px solid rgba(248,113,113,0.45);background:linear-gradient(135deg,rgba(248,113,113,0.04),var(--card))}
+.step-item{display:flex;gap:9px;padding:9px 0;border-bottom:1px solid var(--border)}
+.step-item:last-child{border-bottom:none}
+.step-num{width:22px;height:22px;border-radius:50%;background:var(--amber);color:white;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.step-text{font-size:13px;color:var(--text);line-height:1.5}
+.safe-btn{background:rgba(52,211,153,0.08);border:1px solid rgba(52,211,153,0.25);color:var(--green);padding:8px 18px;border-radius:8px;cursor:pointer;font-family:inherit;font-size:13px;font-weight:600;margin-top:10px;transition:all 0.2s}
+.safe-btn:hover{background:rgba(52,211,153,0.15)}
+
+/* SMS */
+.sms-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:10px}
+.sms-preview{background:var(--bg3);border:1px solid var(--border);border-radius:9px;padding:12px;font-size:12px;line-height:1.75;color:var(--text);white-space:pre-wrap;margin-bottom:10px;font-family:monospace}
+.sms-confirm{background:rgba(52,211,153,0.08);border:1px solid rgba(52,211,153,0.25);border-radius:8px;padding:9px 13px;font-size:12px;color:var(--green);display:none;margin-top:7px}
+
+/* AI page */
+.sdg-badges{display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap}
+.sdg-badge{padding:7px 14px;border-radius:20px;font-size:12px;font-weight:600}
+.sdg-6{background:rgba(45,212,191,0.1);border:1px solid rgba(45,212,191,0.3);color:var(--aqua)}
+.sdg-10{background:rgba(96,165,250,0.1);border:1px solid rgba(96,165,250,0.3);color:var(--blue)}
+.sdg-3{background:rgba(52,211,153,0.1);border:1px solid rgba(52,211,153,0.3);color:var(--green)}
+.expl-section{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:14px}
+.expl-section h3{font-size:14px;font-weight:700;margin-bottom:9px;display:flex;align-items:center;gap:7px}
+
+/* Loading */
+.loading-overlay{position:fixed;inset:0;background:rgba(7,17,30,0.88);display:flex;align-items:center;justify-content:center;z-index:1000;display:none}
+.loading-spinner{width:52px;height:52px;border:3px solid var(--border2);border-top-color:var(--aqua);border-radius:50%;animation:spin 0.8s linear infinite;margin:0 auto 14px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-text{color:var(--aqua);font-size:15px;font-weight:600;text-align:center}
+.loading-sub{color:var(--text3);font-size:11px;margin-top:4px;text-align:center}
+
+/* Toast */
+.toast{position:fixed;bottom:22px;right:22px;background:var(--card2);border:1px solid var(--border2);border-radius:var(--radius);padding:11px 16px;font-size:13px;color:var(--text);box-shadow:var(--shadow);z-index:2000;transform:translateY(100px);opacity:0;transition:all 0.3s;max-width:340px}
+.toast.show{transform:translateY(0);opacity:1}
+.toast.success{border-color:rgba(52,211,153,0.4);background:rgba(52,211,153,0.08)}
+.toast.error{border-color:rgba(248,113,113,0.4);background:rgba(248,113,113,0.08)}
+
+/* Empty state */
+.empty-state{text-align:center;padding:50px 24px;color:var(--text3)}
+.empty-icon{font-size:44px;margin-bottom:11px;opacity:0.45}
+
+/* Role screens (tanker/health) */
+.role-header{background:var(--bg2);border-bottom:1px solid var(--border);padding:14px 22px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.role-header h2{font-size:18px;font-weight:700}
+.back-btn{background:var(--bg3);border:1px solid var(--border);color:var(--text2);padding:7px 13px;border-radius:8px;cursor:pointer;font-family:inherit;font-size:12px;transition:all 0.2s}
+.back-btn:hover{border-color:var(--aqua);color:var(--aqua)}
+</style>
+</head>
+<body>
+
+<!-- LOADING OVERLAY -->
+<div class="loading-overlay" id="loading-overlay">
+  <div>
+    <div class="loading-spinner"></div>
+    <div class="loading-text" id="loading-text">Analyzing zones…</div>
+    <div class="loading-sub" id="loading-sub">Running ML anomaly detection</div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- ══════════════════════════════════════
+     SCREEN 0: LANGUAGE
+══════════════════════════════════════ -->
+<div class="screen active" id="screen-lang">
+  <div class="lang-container">
+    <div class="lang-drop">💧</div>
+    <div class="lang-title">AquaEquity</div>
+    <div class="lang-sub">AI-Powered Water Distribution · Select your language</div>
+    <div class="lang-grid" id="lang-grid">
+      <button class="lang-btn selected" onclick="selectLang('english','English',this)">English</button>
+      <button class="lang-btn" onclick="selectLang('hindi','हिंदी',this)">हिंदी</button>
+      <button class="lang-btn" onclick="selectLang('tamil','தமிழ்',this)">தமிழ்</button>
+      <button class="lang-btn" onclick="selectLang('telugu','తెలుగు',this)">తెలుగు</button>
+      <button class="lang-btn" onclick="selectLang('marathi','मराठी',this)">मराठी</button>
+      <button class="lang-btn" onclick="selectLang('bengali','বাংলা',this)">বাংলা</button>
+      <button class="lang-btn" onclick="selectLang('kannada','ಕನ್ನಡ',this)">ಕನ್ನಡ</button>
+      <button class="lang-btn" onclick="selectLang('gujarati','ગુજરાતી',this)">ગુજરાતી</button>
+    </div>
+    <div class="lang-hint">You can change language anytime from the sidebar</div>
+    <button class="btn-primary" onclick="showScreen('screen-login')">Continue →</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     SCREEN 1: LOGIN
+══════════════════════════════════════ -->
+<div class="screen" id="screen-login">
+  <div class="login-wrap">
+    <div class="login-logo-row">
+      <div class="drop">💧</div>
+      <div class="brand">AquaEquity</div>
+      <div class="sub" id="login-tagline">Smart Water Distribution System</div>
+    </div>
+
+    <!-- Role tabs -->
+    <div class="role-tabs">
+      <button class="role-tab active" id="tab-municipal" onclick="switchTab('municipal')">🏛️ Municipal</button>
+      <button class="role-tab" id="tab-tanker" onclick="switchTab('tanker')">🚛 Tanker</button>
+      <button class="role-tab" id="tab-health" onclick="switchTab('health')">🏥 Health</button>
+    </div>
+
+    <!-- Login form -->
+    <div class="login-form">
+      <div class="login-form-title" id="form-title">🏛️ Municipal Officer</div>
+      <div class="login-form-desc" id="form-desc">Full dashboard — analytics, redistribution, approvals</div>
+      <div class="field">
+        <label>Username</label>
+        <input type="text" id="input-username" placeholder="Enter username" autocomplete="off" onkeydown="if(event.key==='Enter')doLogin()"/>
+      </div>
+      <div class="field">
+        <label>Password</label>
+        <input type="password" id="input-password" placeholder="Enter password" onkeydown="if(event.key==='Enter')doLogin()"/>
+      </div>
+      <button class="login-btn" id="login-btn" onclick="doLogin()">Sign In →</button>
+      <div class="login-error" id="login-error">Invalid username or password. Please try again.</div>
+
+      <!-- Hint box -->
+      <div class="hint-box">
+        <p id="hint-text"><strong>Demo credentials:</strong><br>
+          Municipal: <strong>officer1 / water@123</strong> or <strong>admin / admin@2024</strong><br>
+          Tanker: <strong>tanker1 / tanker@1</strong>&nbsp; Health: <strong>health1 / health@1</strong></p>
+      </div>
+    </div>
+
+    <div class="login-change">
+      <button onclick="showScreen('screen-lang')">← Change Language</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     SCREEN 2: MAIN APP (MUNICIPAL)
+══════════════════════════════════════ -->
+<div class="screen" id="screen-app">
+  <div class="sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-logo"><span>💧</span><span>AquaEquity</span></div>
+      <div class="sidebar-role" id="sidebar-role">Municipal Officer</div>
+      <div class="sidebar-user" id="sidebar-user"></div>
+    </div>
+    <div class="sidebar-nav">
+      <div class="nav-section" data-i18n="nav_main">Main</div>
+      <div class="nav-item active" onclick="showPage('dashboard')" id="nav-dashboard"><span class="nav-icon">🏠</span><span data-i18n="nav_dashboard">Dashboard</span></div>
+      <div class="nav-item" onclick="showPage('priority')" id="nav-priority"><span class="nav-icon">📊</span><span data-i18n="nav_priority">Priority Ranking</span></div>
+      <div class="nav-section" data-i18n="nav_actions">Actions</div>
+      <div class="nav-item" onclick="showPage('redistribution')" id="nav-redistribution"><span class="nav-icon">🔄</span><span data-i18n="nav_redistribution">Redistribution</span></div>
+      <div class="nav-item" onclick="showPage('tanker')" id="nav-tanker"><span class="nav-icon">🚛</span><span data-i18n="nav_tanker">Tanker Dispatch</span><span class="nav-badge" id="tanker-badge" style="display:none">0</span></div>
+      <div class="nav-section" data-i18n="nav_safety">Safety</div>
+      <div class="nav-item" onclick="showPage('contamination')" id="nav-contamination"><span class="nav-icon">☣️</span><span data-i18n="nav_safety_check">Safety Check</span><span class="nav-badge" id="contam-badge" style="display:none">0</span></div>
+      <div class="nav-item" onclick="showPage('sms')" id="nav-sms"><span class="nav-icon">📢</span><span data-i18n="nav_sms">SMS Advisory</span><span class="nav-badge" id="sms-badge" style="display:none">0</span></div>
+      <div class="nav-section" data-i18n="nav_intelligence">Intelligence</div>
+      <div class="nav-item" onclick="showPage('ai_explain')" id="nav-ai_explain"><span class="nav-icon">🤖</span><span data-i18n="nav_ai">AI Explanation</span></div>
+    </div>
+    <div class="sidebar-bottom">
+      <button class="lang-btn-sm" onclick="showScreen('screen-lang')">🌐 <span id="sidebar-lang">English</span><span style="margin-left:auto;color:var(--text3)">›</span></button>
+      <button class="logout-btn" onclick="doLogout()" data-i18n="btn_signout">⎋ Sign Out</button>
+    </div>
+  </div>
+
+  <div class="main-content">
+    <div class="topbar">
+      <div class="topbar-title" id="topbar-title">Dashboard</div>
+      <div class="topbar-status"><div class="status-dot"></div><span id="topbar-status">Backend Connected</span></div>
+      <button class="topbar-btn" id="analyze-btn" onclick="runAnalysis()" data-i18n="btn_analyze">⚡ ANALYZE &amp; DISTRIBUTE</button>
+    </div>
+
+    <!-- Dashboard -->
+    <div id="page-dashboard" class="scroll-content">
+      <div class="map-row">
+        <div id="map-container"><div id="map"></div></div>
+        <div style="display:flex;flex-direction:column;gap:9px">
+          <div class="stat-card red"><div class="stat-icon">⚠️</div><div class="stat-value" id="s-anomaly">—</div><div class="stat-label" data-i18n="stat_anomaly">Anomaly Zones</div></div>
+          <div class="stat-card amber"><div class="stat-icon">🚛</div><div class="stat-value" id="s-tanker">—</div><div class="stat-label" data-i18n="stat_tankers">Tankers Needed</div></div>
+          <div class="stat-card blue"><div class="stat-icon">📢</div><div class="stat-value" id="s-sms">—</div><div class="stat-label" data-i18n="stat_sms">SMS Advisories</div></div>
+        </div>
+      </div>
+      <div class="section-title">💧 Zone Overview</div>
+      <div id="dashboard-zones"><div class="empty-state"><div class="empty-icon">📡</div><p>Click "ANALYZE &amp; DISTRIBUTE" to run ML analysis</p></div></div>
+    </div>
+
+    <!-- Priority -->
+    <div id="page-priority" class="scroll-content" style="display:none">
+      <div class="section-title">🏆 Priority Ranking</div>
+      <div class="ai-box" id="priority-ai-box" style="display:none">
+        <div class="ai-box-header">🤖 AI Distribution Analysis</div>
+        <div class="ai-box-text" id="priority-explanation"></div>
+      </div>
+      <div id="priority-zones"><div class="empty-state"><div class="empty-icon">📊</div><p>Run analysis first</p></div></div>
+    </div>
+
+    <!-- Redistribution -->
+    <div id="page-redistribution" class="scroll-content" style="display:none">
+      <div class="section-title">🔄 Redistribution Plan</div>
+      <div id="redistribution-content"><div class="empty-state"><div class="empty-icon">🔄</div><p>Run analysis first</p></div></div>
+    </div>
+
+    <!-- Tanker -->
+    <div id="page-tanker" class="scroll-content" style="display:none">
+      <div class="section-title">🚛 Tanker Dispatch</div>
+      <div id="tanker-content"><div class="empty-state"><div class="empty-icon">🚛</div><p>Run analysis first</p></div></div>
+    </div>
+
+    <!-- Contamination -->
+    <div id="page-contamination" class="scroll-content" style="display:none">
+      <div class="section-title">☣️ Contamination Safety</div>
+      <div id="contamination-content"><div class="empty-state"><div class="empty-icon">☣️</div><p>Run analysis first</p></div></div>
+    </div>
+
+    <!-- SMS -->
+    <div id="page-sms" class="scroll-content" style="display:none">
+      <div class="section-title">📢 SMS Advisory</div>
+      <div id="sms-content"><div class="empty-state"><div class="empty-icon">📢</div><p>Run analysis first</p></div></div>
+    </div>
+
+    <!-- AI -->
+    <div id="page-ai_explain" class="scroll-content" style="display:none">
+      <div class="section-title">🤖 AI Explanation</div>
+      <div id="ai-content"><div class="empty-state"><div class="empty-icon">🤖</div><p>Run analysis first</p></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     SCREEN 3: TANKER OPERATOR
+══════════════════════════════════════ -->
+<div class="screen" id="screen-tanker">
+  <div class="role-header">
+    <h2>🚛 AquaEquity — Tanker Operator</h2>
+    <button class="back-btn" onclick="doLogout()">← Sign Out</button>
+  </div>
+  <div style="flex:1;overflow-y:auto;padding:18px 22px">
+    <div class="section-title">📋 Dispatch Orders</div>
+    <div class="ai-box">
+      <div class="ai-box-header">ℹ️ Instructions</div>
+      <div class="ai-box-text" id="to-info">Loading dispatch orders…</div>
+    </div>
+    <div id="tanker-op-content"><div class="empty-state"><div class="empty-icon">🔄</div><p>Loading…</p></div></div>
+    <button class="topbar-btn" onclick="loadTankerOp()" style="width:100%;margin-top:12px">🔄 Refresh Orders</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     SCREEN 4: HEALTH OFFICER
+══════════════════════════════════════ -->
+<div class="screen" id="screen-health">
+  <div class="role-header">
+    <h2>🏥 AquaEquity — Health Officer</h2>
+    <button class="back-btn" onclick="doLogout()">← Sign Out</button>
+  </div>
+  <div style="flex:1;overflow-y:auto;padding:18px 22px">
+    <div class="section-title">⚠️ Health Alerts</div>
+    <div id="health-content"><div class="empty-state"><div class="empty-icon">🔄</div><p>Loading…</p></div></div>
+    <button class="topbar-btn" onclick="loadHealthOp()" style="width:100%;margin-top:12px;background:linear-gradient(135deg,var(--red),var(--red2));color:white">🔄 Refresh Alerts</button>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════
+// STATE
+// ═══════════════════════════════════
+const STATE = {
+  language: localStorage.getItem('aq_lang') || 'english',
+  langScript: localStorage.getItem('aq_lang_script') || 'English',
+  role: null,
+  user: null,
+  data: null,
+  selectedTab: 'municipal',
+};
+const API = 'http://127.0.0.1:8000';
+
+// ═══════════════════════════════════
+// LANGUAGE
+// ═══════════════════════════════════
+// ═══════════════════════════════════
+// TRANSLATIONS
+// ═══════════════════════════════════
+const TRANSLATIONS = {
+  english: {
+    nav_main:'Main', nav_actions:'Actions', nav_safety:'Safety', nav_intelligence:'Intelligence',
+    nav_dashboard:'Dashboard', nav_priority:'Priority Ranking', nav_redistribution:'Redistribution',
+    nav_tanker:'Tanker Dispatch', nav_safety_check:'Safety Check', nav_sms:'SMS Advisory', nav_ai:'AI Explanation',
+    stat_anomaly:'Anomaly Zones', stat_tankers:'Tankers Needed', stat_sms:'SMS Advisories',
+    btn_analyze:'⚡ ANALYZE & DISTRIBUTE', btn_signout:'⎋ Sign Out',
+    page_dashboard:'Dashboard', page_priority:'Priority Ranking', page_redistribution:'Redistribution Plan',
+    page_tanker:'Tanker Dispatch', page_safety:'Safety Check', page_sms:'SMS Advisory', page_ai:'AI Explanation',
+    supply:'Supply', flow:'Flow', dry:'dry', population:'Population',
+    hospital:'Hospital', school:'School', score:'Score',
+    anomaly:'ANOMALY', tanker:'TANKER', advisory:'ADVISORY', ok:'OK',
+    backend_connected:'Backend Connected', demo_mode:'Demo Mode', running:'Running analysis...',
+    analysis_complete:'Analysis complete!', starting_backend:'Starting backend...',
+    role_municipal:'Municipal Officer', role_tanker:'Tanker Operator', role_health:'Health Officer',
+    confirm_dispatch:'✅ Confirm Dispatch', departing:'Departing now for',
+    no_tanker:'No tanker dispatch needed right now.',
+    no_contam:'No contamination alerts.',
+    priority_title:'Zone Priority Ranking', redist_title:'Water Redistribution Plan',
+    tanker_title:'Tanker Dispatch', contam_title:'Contamination Safety', sms_title:'SMS Advisories',
+    ai_title:'AI Explanation', from_zone:'From', to_zone:'To', amount:'Amount',
+    reason:'Reason', hours_dry:'hrs dry', at_risk:'at risk',
+  },
+  hindi: {
+    nav_main:'मुख्य', nav_actions:'कार्रवाई', nav_safety:'सुरक्षा', nav_intelligence:'विश्लेषण',
+    nav_dashboard:'डैशबोर्ड', nav_priority:'प्राथमिकता रैंकिंग', nav_redistribution:'पुनर्वितरण',
+    nav_tanker:'टैंकर प्रेषण', nav_safety_check:'सुरक्षा जांच', nav_sms:'एसएमएस सलाह', nav_ai:'एआई व्याख्या',
+    stat_anomaly:'असामान्य क्षेत्र', stat_tankers:'टैंकर आवश्यक', stat_sms:'एसएमएस सूचनाएं',
+    btn_analyze:'⚡ विश्लेषण करें', btn_signout:'⎋ साइन आउट',
+    page_dashboard:'डैशबोर्ड', page_priority:'प्राथमिकता रैंकिंग', page_redistribution:'पुनर्वितरण योजना',
+    page_tanker:'टैंकर प्रेषण', page_safety:'सुरक्षा जांच', page_sms:'एसएमएस सलाह', page_ai:'एआई व्याख्या',
+    supply:'आपूर्ति', flow:'प्रवाह', dry:'घंटे बिना पानी', population:'जनसंख्या',
+    hospital:'अस्पताल', school:'विद्यालय', score:'स्कोर',
+    anomaly:'असामान्य', tanker:'टैंकर', advisory:'सूचना', ok:'ठीक',
+    backend_connected:'सर्वर जुड़ा है', demo_mode:'डेमो मोड', running:'विश्लेषण हो रहा है...',
+    analysis_complete:'विश्लेषण पूर्ण!', starting_backend:'सर्वर शुरू हो रहा है...',
+    role_municipal:'नगर अधिकारी', role_tanker:'टैंकर ऑपरेटर', role_health:'स्वास्थ्य अधिकारी',
+    confirm_dispatch:'✅ प्रेषण की पुष्टि करें', departing:'रवाना हो रहे हैं',
+    no_tanker:'अभी कोई टैंकर प्रेषण आवश्यक नहीं।',
+    no_contam:'कोई प्रदूषण चेतावनी नहीं।',
+    priority_title:'क्षेत्र प्राथमिकता रैंकिंग', redist_title:'जल पुनर्वितरण योजना',
+    tanker_title:'टैंकर प्रेषण', contam_title:'प्रदूषण सुरक्षा', sms_title:'एसएमएस सूचनाएं',
+    ai_title:'एआई व्याख्या', from_zone:'से', to_zone:'को', amount:'मात्रा',
+    reason:'कारण', hours_dry:'घंटे सूखा', at_risk:'जोखिम में',
+  },
+  marathi: {
+    nav_main:'मुख्य', nav_actions:'कृती', nav_safety:'सुरक्षा', nav_intelligence:'विश्लेषण',
+    nav_dashboard:'डॅशबोर्ड', nav_priority:'प्राधान्य क्रम', nav_redistribution:'पुनर्वितरण',
+    nav_tanker:'टँकर पाठवणी', nav_safety_check:'सुरक्षा तपासणी', nav_sms:'एसएमएस सल्ला', nav_ai:'एआय स्पष्टीकरण',
+    stat_anomaly:'असामान्य क्षेत्र', stat_tankers:'टँकर आवश्यक', stat_sms:'एसएमएस सूचना',
+    btn_analyze:'⚡ विश्लेषण करा', btn_signout:'⎋ साइन आउट',
+    page_dashboard:'डॅशबोर्ड', page_priority:'प्राधान्य क्रम', page_redistribution:'पुनर्वितरण योजना',
+    page_tanker:'टँकर पाठवणी', page_safety:'सुरक्षा तपासणी', page_sms:'एसएमएस सल्ला', page_ai:'एआय स्पष्टीकरण',
+    supply:'पुरवठा', flow:'प्रवाह', dry:'तास पाण्याविना', population:'लोकसंख्या',
+    hospital:'रुग्णालय', school:'शाळा', score:'गुण',
+    anomaly:'असामान्य', tanker:'टँकर', advisory:'सूचना', ok:'ठीक',
+    backend_connected:'सर्व्हर जोडलेला', demo_mode:'डेमो मोड', running:'विश्लेषण सुरू...',
+    analysis_complete:'विश्लेषण पूर्ण!', starting_backend:'सर्व्हर सुरू होत आहे...',
+    role_municipal:'महानगर अधिकारी', role_tanker:'टँकर ऑपरेटर', role_health:'आरोग्य अधिकारी',
+    confirm_dispatch:'✅ पाठवणी निश्चित करा', departing:'रवाना होत आहे',
+    no_tanker:'सध्या कोणतीही टँकर पाठवणी आवश्यक नाही।',
+    no_contam:'कोणतीही प्रदूषण सूचना नाही।',
+    priority_title:'क्षेत्र प्राधान्य क्रम', redist_title:'जल पुनर्वितरण योजना',
+    tanker_title:'टँकर पाठवणी', contam_title:'प्रदूषण सुरक्षा', sms_title:'एसएमएस सूचना',
+    ai_title:'एआय स्पष्टीकरण', from_zone:'कडून', to_zone:'कडे', amount:'प्रमाण',
+    reason:'कारण', hours_dry:'तास कोरडे', at_risk:'धोक्यात',
+  },
+  tamil: {
+    nav_main:'முதன்மை', nav_actions:'நடவடிக்கைகள்', nav_safety:'பாதுகாப்பு', nav_intelligence:'நுண்ணறிவு',
+    nav_dashboard:'டாஷ்போர்டு', nav_priority:'முன்னுரிமை வரிசை', nav_redistribution:'மறுபகிர்வு',
+    nav_tanker:'டேங்கர் அனுப்புதல்', nav_safety_check:'பாதுகாப்பு சோதனை', nav_sms:'SMS அறிவிப்பு', nav_ai:'AI விளக்கம்',
+    stat_anomaly:'அசாதாரண மண்டலங்கள்', stat_tankers:'டேங்கர் தேவை', stat_sms:'SMS அறிவிப்புகள்',
+    btn_analyze:'⚡ பகுப்பாய்வு செய்', btn_signout:'⎋ வெளியேறு',
+    page_dashboard:'டாஷ்போர்டு', page_priority:'முன்னுரிமை வரிசை', page_redistribution:'மறுபகிர்வு திட்டம்',
+    page_tanker:'டேங்கர் அனுப்புதல்', page_safety:'பாதுகாப்பு சோதனை', page_sms:'SMS அறிவிப்பு', page_ai:'AI விளக்கம்',
+    supply:'விநியோகம்', flow:'ஓட்டம்', dry:'மணி நேரம் தண்ணீரில்லை', population:'மக்கள்தொகை',
+    hospital:'மருத்துவமனை', school:'பள்ளி', score:'மதிப்பெண்',
+    anomaly:'அசாதாரணம்', tanker:'டேங்கர்', advisory:'அறிவிப்பு', ok:'சரி',
+    backend_connected:'சேவையகம் இணைக்கப்பட்டது', demo_mode:'டெமோ முறை', running:'பகுப்பாய்வு நடக்கிறது...',
+    analysis_complete:'பகுப்பாய்வு முடிந்தது!', starting_backend:'சேவையகம் தொடங்குகிறது...',
+    role_municipal:'நகராட்சி அதிகாரி', role_tanker:'டேங்கர் ஆபரேட்டர்', role_health:'சுகாதார அதிகாரி',
+    confirm_dispatch:'✅ அனுப்புதலை உறுதிசெய்', departing:'புறப்படுகிறது',
+    no_tanker:'இப்போது டேங்கர் அனுப்புதல் தேவையில்லை.',
+    no_contam:'மாசு எச்சரிக்கைகள் இல்லை.',
+    priority_title:'மண்டல முன்னுரிமை வரிசை', redist_title:'நீர் மறுபகிர்வு திட்டம்',
+    tanker_title:'டேங்கர் அனுப்புதல்', contam_title:'மாசு பாதுகாப்பு', sms_title:'SMS அறிவிப்புகள்',
+    ai_title:'AI விளக்கம்', from_zone:'இருந்து', to_zone:'க்கு', amount:'அளவு',
+    reason:'காரணம்', hours_dry:'மணி நேரம் வறண்டது', at_risk:'ஆபத்தில்',
+  },
+  telugu: {
+    nav_main:'ప్రధాన', nav_actions:'చర్యలు', nav_safety:'భద్రత', nav_intelligence:'విశ్లేషణ',
+    nav_dashboard:'డాష్‌బోర్డ్', nav_priority:'ప్రాధాన్యత క్రమం', nav_redistribution:'పునఃపంపిణీ',
+    nav_tanker:'ట్యాంకర్ పంపిణీ', nav_safety_check:'భద్రతా తనిఖీ', nav_sms:'SMS సలహా', nav_ai:'AI వివరణ',
+    stat_anomaly:'అసాధారణ జోన్లు', stat_tankers:'ట్యాంకర్లు అవసరం', stat_sms:'SMS హెచ్చరికలు',
+    btn_analyze:'⚡ విశ్లేషించు', btn_signout:'⎋ సైన్ అవుట్',
+    page_dashboard:'డాష్‌బోర్డ్', page_priority:'ప్రాధాన్యత క్రమం', page_redistribution:'పునఃపంపిణీ ప్రణాళిక',
+    page_tanker:'ట్యాంకర్ పంపిణీ', page_safety:'భద్రతా తనిఖీ', page_sms:'SMS సలహా', page_ai:'AI వివరణ',
+    supply:'సరఫరా', flow:'ప్రవాహం', dry:'గంటలు నీరు లేదు', population:'జనాభా',
+    hospital:'ఆసుపత్రి', school:'పాఠశాల', score:'స్కోర్',
+    anomaly:'అసాధారణం', tanker:'ట్యాంకర్', advisory:'హెచ్చరిక', ok:'సరే',
+    backend_connected:'సర్వర్ అనుసంధానించబడింది', demo_mode:'డెమో మోడ్', running:'విశ్లేషణ జరుగుతోంది...',
+    analysis_complete:'విశ్లేషణ పూర్తయింది!', starting_backend:'సర్వర్ ప్రారంభమవుతోంది...',
+    role_municipal:'పురపాలక అధికారి', role_tanker:'ట్యాంకర్ ఆపరేటర్', role_health:'ఆరోగ్య అధికారి',
+    confirm_dispatch:'✅ పంపిణీ నిర్ధారించు', departing:'బయలుదేరుతోంది',
+    no_tanker:'ప్రస్తుతం ట్యాంకర్ పంపిణీ అవసరం లేదు.',
+    no_contam:'కాలుష్య హెచ్చరికలు లేవు.',
+    priority_title:'జోన్ ప్రాధాన్యత క్రమం', redist_title:'జల పునఃపంపిణీ ప్రణాళిక',
+    tanker_title:'ట్యాంకర్ పంపిణీ', contam_title:'కాలుష్య భద్రత', sms_title:'SMS హెచ్చరికలు',
+    ai_title:'AI వివరణ', from_zone:'నుండి', to_zone:'కి', amount:'మొత్తం',
+    reason:'కారణం', hours_dry:'గంటలు వట్టిపోయింది', at_risk:'ప్రమాదంలో',
+  },
+  kannada: {
+    nav_main:'ಮುಖ್ಯ', nav_actions:'ಕ್ರಮಗಳು', nav_safety:'ಸುರಕ್ಷತೆ', nav_intelligence:'ವಿಶ್ಲೇಷಣೆ',
+    nav_dashboard:'ಡ್ಯಾಶ್‌ಬೋರ್ಡ್', nav_priority:'ಆದ್ಯತೆ ಶ್ರೇಣಿ', nav_redistribution:'ಮರು ವಿತರಣೆ',
+    nav_tanker:'ಟ್ಯಾಂಕರ್ ಕಳುಹಿಸು', nav_safety_check:'ಸುರಕ್ಷತಾ ಪರೀಕ್ಷೆ', nav_sms:'SMS ಸಲಹೆ', nav_ai:'AI ವಿವರಣೆ',
+    stat_anomaly:'ಅಸಾಮಾನ್ಯ ವಲಯಗಳು', stat_tankers:'ಟ್ಯಾಂಕರ್ ಅಗತ್ಯ', stat_sms:'SMS ಸೂಚನೆಗಳು',
+    btn_analyze:'⚡ ವಿಶ್ಲೇಷಿಸಿ', btn_signout:'⎋ ಸೈನ್ ಔಟ್',
+    page_dashboard:'ಡ್ಯಾಶ್‌ಬೋರ್ಡ್', page_priority:'ಆದ್ಯತೆ ಶ್ರೇಣಿ', page_redistribution:'ಮರು ವಿತರಣೆ ಯೋಜನೆ',
+    page_tanker:'ಟ್ಯಾಂಕರ್ ಕಳುಹಿಸು', page_safety:'ಸುರಕ್ಷತಾ ಪರೀಕ್ಷೆ', page_sms:'SMS ಸಲಹೆ', page_ai:'AI ವಿವರಣೆ',
+    supply:'ಪೂರೈಕೆ', flow:'ಹರಿವು', dry:'ಗಂಟೆ ನೀರಿಲ್ಲ', population:'ಜನಸಂಖ್ಯೆ',
+    hospital:'ಆಸ್ಪತ್ರೆ', school:'ಶಾಲೆ', score:'ಸ್ಕೋರ್',
+    anomaly:'ಅಸಾಮಾನ್ಯ', tanker:'ಟ್ಯಾಂಕರ್', advisory:'ಸೂಚನೆ', ok:'ಸರಿ',
+    backend_connected:'ಸರ್ವರ್ ಸಂಪರ್ಕಿತ', demo_mode:'ಡೆಮೊ ಮೋಡ್', running:'ವಿಶ್ಲೇಷಣೆ ನಡೆಯುತ್ತಿದೆ...',
+    analysis_complete:'ವಿಶ್ಲೇಷಣೆ ಪೂರ್ಣ!', starting_backend:'ಸರ್ವರ್ ಪ್ರಾರಂಭವಾಗುತ್ತಿದೆ...',
+    role_municipal:'ನಗರಪಾಲಿಕೆ ಅಧಿಕಾರಿ', role_tanker:'ಟ್ಯಾಂಕರ್ ಆಪರೇಟರ್', role_health:'ಆರೋಗ್ಯ ಅಧಿಕಾರಿ',
+    confirm_dispatch:'✅ ಕಳುಹಿಸುವಿಕೆ ದೃಢೀಕರಿಸಿ', departing:'ಹೊರಡುತ್ತಿದೆ',
+    no_tanker:'ಈಗ ಟ್ಯಾಂಕರ್ ಕಳುಹಿಸುವ ಅಗತ್ಯವಿಲ್ಲ.',
+    no_contam:'ಮಾಲಿನ್ಯ ಎಚ್ಚರಿಕೆಗಳಿಲ್ಲ.',
+    priority_title:'ವಲಯ ಆದ್ಯತೆ ಶ್ರೇಣಿ', redist_title:'ಜಲ ಮರು ವಿತರಣೆ ಯೋಜನೆ',
+    tanker_title:'ಟ್ಯಾಂಕರ್ ಕಳುಹಿಸು', contam_title:'ಮಾಲಿನ್ಯ ಸುರಕ್ಷತೆ', sms_title:'SMS ಸೂಚನೆಗಳು',
+    ai_title:'AI ವಿವರಣೆ', from_zone:'ಇಂದ', to_zone:'ಗೆ', amount:'ಪ್ರಮಾಣ',
+    reason:'ಕಾರಣ', hours_dry:'ಗಂಟೆ ಒಣಗಿದೆ', at_risk:'ಅಪಾಯದಲ್ಲಿ',
+  },
+  bengali: {
+    nav_main:'প্রধান', nav_actions:'কার্যক্রম', nav_safety:'নিরাপত্তা', nav_intelligence:'বিশ্লেষণ',
+    nav_dashboard:'ড্যাশবোর্ড', nav_priority:'অগ্রাধিকার তালিকা', nav_redistribution:'পুনর্বণ্টন',
+    nav_tanker:'ট্যাংকার প্রেরণ', nav_safety_check:'নিরাপত্তা পরীক্ষা', nav_sms:'SMS পরামর্শ', nav_ai:'AI ব্যাখ্যা',
+    stat_anomaly:'অস্বাভাবিক অঞ্চল', stat_tankers:'ট্যাংকার প্রয়োজন', stat_sms:'SMS বিজ্ঞপ্তি',
+    btn_analyze:'⚡ বিশ্লেষণ করুন', btn_signout:'⎋ সাইন আউট',
+    page_dashboard:'ড্যাশবোর্ড', page_priority:'অগ্রাধিকার তালিকা', page_redistribution:'পুনর্বণ্টন পরিকল্পনা',
+    page_tanker:'ট্যাংকার প্রেরণ', page_safety:'নিরাপত্তা পরীক্ষা', page_sms:'SMS পরামর্শ', page_ai:'AI ব্যাখ্যা',
+    supply:'সরবরাহ', flow:'প্রবাহ', dry:'ঘণ্টা জল নেই', population:'জনসংখ্যা',
+    hospital:'হাসপাতাল', school:'বিদ্যালয়', score:'স্কোর',
+    anomaly:'অস্বাভাবিক', tanker:'ট্যাংকার', advisory:'বিজ্ঞপ্তি', ok:'ঠিক আছে',
+    backend_connected:'সার্ভার সংযুক্ত', demo_mode:'ডেমো মোড', running:'বিশ্লেষণ চলছে...',
+    analysis_complete:'বিশ্লেষণ সম্পন্ন!', starting_backend:'সার্ভার শুরু হচ্ছে...',
+    role_municipal:'পৌর কর্মকর্তা', role_tanker:'ট্যাংকার অপারেটর', role_health:'স্বাস্থ্য কর্মকর্তা',
+    confirm_dispatch:'✅ প্রেরণ নিশ্চিত করুন', departing:'রওনা হচ্ছে',
+    no_tanker:'এখন কোনো ট্যাংকার প্রেরণ প্রয়োজন নেই।',
+    no_contam:'কোনো দূষণ সতর্কতা নেই।',
+    priority_title:'অঞ্চল অগ্রাধিকার তালিকা', redist_title:'জল পুনর্বণ্টন পরিকল্পনা',
+    tanker_title:'ট্যাংকার প্রেরণ', contam_title:'দূষণ নিরাপত্তা', sms_title:'SMS বিজ্ঞপ্তি',
+    ai_title:'AI ব্যাখ্যা', from_zone:'থেকে', to_zone:'এ', amount:'পরিমাণ',
+    reason:'কারণ', hours_dry:'ঘণ্টা শুষ্ক', at_risk:'ঝুঁকিতে',
+  },
+  gujarati: {
+    nav_main:'મુખ્ય', nav_actions:'ક્રિયાઓ', nav_safety:'સુરક્ષા', nav_intelligence:'વિશ્લેષણ',
+    nav_dashboard:'ડૅશબોર્ડ', nav_priority:'પ્રાથમિકતા ક્રમ', nav_redistribution:'પુનઃવિતરણ',
+    nav_tanker:'ટૅન્કર મોકલો', nav_safety_check:'સુરક્ષા તપાસ', nav_sms:'SMS સલાહ', nav_ai:'AI સ્પષ્ટીકરણ',
+    stat_anomaly:'અસામાન્ય ઝોન', stat_tankers:'ટૅન્કર જરૂરી', stat_sms:'SMS સૂચનાઓ',
+    btn_analyze:'⚡ વિશ્લેષણ કરો', btn_signout:'⎋ સાઇન આઉટ',
+    page_dashboard:'ડૅશબોર્ડ', page_priority:'પ્રાથમિકતા ક્રમ', page_redistribution:'પુનઃવિતરણ યોજના',
+    page_tanker:'ટૅન્કર મોકલો', page_safety:'સુરક્ષા તપાસ', page_sms:'SMS સલાહ', page_ai:'AI સ્પષ્ટીકરણ',
+    supply:'પુરવઠો', flow:'પ્રવાહ', dry:'કલાક પાણી નહીં', population:'વસ્તી',
+    hospital:'હોસ્પિટલ', school:'શાળા', score:'સ્કોર',
+    anomaly:'અસામાન્ય', tanker:'ટૅન્કર', advisory:'સૂચના', ok:'ઠીક',
+    backend_connected:'સર્વર જોડાયેલ', demo_mode:'ડેમો મોડ', running:'વિશ્લેષણ ચાલી રહ્યું છે...',
+    analysis_complete:'વિશ્લેષણ સંપૂર્ણ!', starting_backend:'સર્વર શરૂ થઈ રહ્યું છે...',
+    role_municipal:'નગરપાલિકા અધિકારી', role_tanker:'ટૅન્કર ઓપરેટર', role_health:'આરોગ્ય અધિકારી',
+    confirm_dispatch:'✅ મોકલવાની પુષ્ટિ કરો', departing:'રવાના થઈ રહ્યું છે',
+    no_tanker:'હમણાં કોઈ ટૅન્કર મોકલવાની જરૂર નથી.',
+    no_contam:'કોઈ પ્રદૂષણ ચેતવણી નથી.',
+    priority_title:'ઝોન પ્રાથમિકતા ક્રમ', redist_title:'જળ પુનઃવિતરણ યોજના',
+    tanker_title:'ટૅન્કર મોકલો', contam_title:'પ્રદૂષણ સુરક્ષા', sms_title:'SMS સૂચનાઓ',
+    ai_title:'AI સ્પષ્ટીકરણ', from_zone:'થી', to_zone:'ને', amount:'જથ્થો',
+    reason:'કારણ', hours_dry:'કલાક સૂકો', at_risk:'જોખમમાં',
+  },
+};
+
+function t(key){ return (TRANSLATIONS[STATE.language]||TRANSLATIONS.english)[key] || TRANSLATIONS.english[key] || key; }
+
+function applyTranslations(){
+  document.querySelectorAll('[data-i18n]').forEach(el=>{
+    const key = el.getAttribute('data-i18n');
+    el.textContent = t(key);
+  });
+  // Update topbar title based on current page
+  const page = document.querySelector('.page.active');
+  if(page) {
+    const pageKey = 'page_' + page.id.replace('page-','');
+    const titleEl = document.getElementById('topbar-title');
+    if(titleEl) titleEl.textContent = t(pageKey);
+  }
+}
+
+function selectLang(code, script, btn){
+  STATE.language = code; STATE.langScript = script;
+  localStorage.setItem('aq_lang', code);
+  localStorage.setItem('aq_lang_script', script);
+  document.querySelectorAll('.lang-btn').forEach(b=>b.classList.remove('selected'));
+  btn.classList.add('selected');
+  applyTranslations();
+  if(STATE.data) renderAll();
+}
+
+// ═══════════════════════════════════
+// SCREEN NAV
+// ═══════════════════════════════════
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  if(id==='screen-app') setTimeout(initMap,100);
+  if(id==='screen-tanker') loadTankerOp();
+  if(id==='screen-health') loadHealthOp();
+}
+
+function showPage(page){
+  const pages = ['dashboard','priority','redistribution','tanker','contamination','sms','ai_explain'];
+  pages.forEach(p=>{
+    const el = document.getElementById('page-'+p);
+    if(el) el.style.display = p===page?'':'none';
+    const nav = document.getElementById('nav-'+p);
+    if(nav) nav.classList.toggle('active', p===page);
+  });
+  const titles = {dashboard:'Dashboard',priority:'🏆 Priority Ranking',redistribution:'🔄 Redistribution Plan',
+    tanker:'🚛 Tanker Dispatch',contamination:'☣️ Contamination Safety',sms:'📢 SMS Advisory',ai_explain:'🤖 AI Explanation'};
+  document.getElementById('topbar-title').textContent = t('page_'+id.replace('page-','')) || id;
+}
+
+// ═══════════════════════════════════
+// LOGIN
+// ═══════════════════════════════════
+const ROLE_META = {
+  municipal:{icon:'🏛️',title:'Municipal Officer',desc:'Full dashboard — analytics, redistribution, approvals'},
+  tanker:{icon:'🚛',title:'Tanker Operator',desc:'View dispatch orders and zone locations'},
+  health:{icon:'🏥',title:'Health Officer',desc:'Contamination alerts, safety protocols, advisories'},
+};
+
+function switchTab(role){
+  STATE.selectedTab = role;
+  ['municipal','tanker','health'].forEach(r=>{
+    document.getElementById('tab-'+r).classList.toggle('active',r===role);
+  });
+  const meta = ROLE_META[role];
+  document.getElementById('form-title').textContent = meta.icon+' '+meta.title;
+  document.getElementById('form-desc').textContent = meta.desc;
+  document.getElementById('login-error').style.display='none';
+  document.getElementById('input-username').value='';
+  document.getElementById('input-password').value='';
+}
+
+// All valid credentials (works with or without backend)
+const ALL_USERS = {
+  municipal:[
+    {u:'officer1',p:'water@123', n:'Priya Sharma'},
+    {u:'admin',   p:'admin@2024',n:'Rajan Kumar'},
+  ],
+  tanker:[
+    {u:'tanker1', p:'tanker@1',  n:'Ramesh T.'},
+    {u:'tanker2', p:'tanker@2',  n:'Suresh M.'},
+  ],
+  health:[
+    {u:'health1', p:'health@1',  n:'Dr. Meena P.'},
+    {u:'health2', p:'health@2',  n:'Dr. Arjun R.'},
+  ],
+};
+
+async function doLogin(){
+  const username = document.getElementById('input-username').value.trim();
+  const password = document.getElementById('input-password').value;
+  const role = STATE.selectedTab;
+  const errEl = document.getElementById('login-error');
+  errEl.style.display='none';
+
+  if(!username||!password){
+    errEl.style.display='';
+    errEl.textContent='Please enter both username and password.';
+    return;
+  }
+
+  const btn = document.getElementById('login-btn');
+  btn.disabled=true; btn.textContent='Signing in…';
+
+  // 1. Always check local credentials instantly — no network needed
+  const found = (ALL_USERS[role]||[]).find(u=>u.u===username && u.p===password);
+  if(!found){
+    errEl.style.display='';
+    errEl.textContent='Invalid username or password. Check the hint below.';
+    btn.disabled=false; btn.textContent='Sign In →';
+    return;
+  }
+
+  // 2. Credentials valid — log in immediately
+  STATE.role = role;
+  STATE.user = {name:found.n, role};
+  afterLogin(role, found.n);
+
+  // 3. Optionally sync with backend in background (non-blocking)
+  try {
+    const controller = new AbortController();
+    setTimeout(()=>controller.abort(), 2000);
+    await fetch(`${API}/login`, {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({username, password, role}),
+      signal: controller.signal
+    });
+  } catch(e){ /* backend offline is fine — local auth already succeeded */ }
+
+  btn.disabled=false; btn.textContent='Sign In →';
+}
+
+function afterLogin(role, name){
+  if(role==='municipal'){
+    showScreen('screen-app');
+    document.getElementById('sidebar-role').textContent = role==='municipal'?t('role_municipal'):role==='tanker'?t('role_tanker'):t('role_health');
+    document.getElementById('sidebar-user').textContent = name;
+    document.getElementById('sidebar-lang').textContent = STATE.langScript;
+    showPage('dashboard');
+    applyTranslations();
+    runAnalysis();
+  } else if(role==='tanker'){
+    showScreen('screen-tanker');
+  } else if(role==='health'){
+    showScreen('screen-health');
+  }
+  showToast('👋 Welcome, '+name,'success');
+}
+
+function doLogout(){
+  STATE.role=null; STATE.user=null; STATE.data=null;
+  showScreen('screen-login');
+  switchTab('municipal');
+}
+
+// ═══════════════════════════════════
+// MAP
+// ═══════════════════════════════════
+let map=null, mapMarkers=[];
+function initMap(){
+  if(map) return;
+  try{
+    map = L.map('map',{zoomControl:true,attributionControl:false}).setView([12.9716,77.5946],11);
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{subdomains:'abcd',maxZoom:19}).addTo(map);
+  }catch(e){}
+}
+function updateMap(zones){
+  if(!map) return;
+  mapMarkers.forEach(m=>m.remove()); mapMarkers=[];
+  zones.forEach(zone=>{
+    const color = zone.is_anomaly?'#f87171':zone.supply_percent>60?'#34d399':'#fbbf24';
+    const icon = L.divIcon({
+      className:'',
+      html:`<div style="background:${color};width:34px;height:34px;border-radius:50%;border:2px solid rgba(255,255,255,0.8);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:11px;color:#07111e;box-shadow:0 0 12px ${color}80">${zone.zone.replace('Zone ','')}</div>`,
+      iconSize:[34,34],iconAnchor:[17,17]
+    });
+    const m = L.marker([zone.coordinates.lat,zone.coordinates.lng],{icon}).addTo(map)
+      .bindPopup(`<b>${zone.zone}</b><br>${zone.ward_name}<br>Supply: ${zone.supply_percent}%<br>Dry: ${zone.hours_without_water}h`);
+    mapMarkers.push(m);
+  });
+}
+
+// ═══════════════════════════════════
+// API
+// ═══════════════════════════════════
+async function pingBackend(retries=20, delayMs=1000){
+  for(let i=0;i<retries;i++){
+    try{
+      const res = await fetch(`${API}/health`, {signal: AbortSignal.timeout(800)});
+      if(res.ok) return true;
+    }catch(e){}
+    document.getElementById('topbar-status').textContent=t('starting_backend')+' ('+i+'/'+retries+')';
+    await new Promise(r=>setTimeout(r,delayMs));
+  }
+  return false;
+}
+
+async function runAnalysis(){
+  showLoading('Analyzing zones...','Running Isolation Forest ML model');
+  document.getElementById('analyze-btn').disabled=true;
+
+  // Fast health check first
+  let backendUp = false;
+  try{
+    const h = await fetch(`${API}/health`, {signal: AbortSignal.timeout(800)});
+    backendUp = h.ok;
+  }catch(e){}
+
+  if(!backendUp){
+    document.getElementById('topbar-status').textContent=t('starting_backend');
+    showToast('Waiting for backend to start...','error');
+    backendUp = await pingBackend();
+  }
+
+  if(!backendUp){
+    hideLoading();
+    showToast('Backend offline - showing demo data','error');
+    document.getElementById('topbar-status').textContent=t('demo_mode');
+    loadDemo();
+    document.getElementById('analyze-btn').disabled=false;
+    return;
+  }
+
+  // Backend up - run real analysis (Gemini may take ~10s, fallback to /analyze/demo)
+  try{
+    document.getElementById('topbar-status').textContent=t('running');
+    let res = await fetch(`${API}/analyze?language=${STATE.language}`);
+    if(!res.ok){
+      console.warn('Full analyze failed ('+res.status+'), trying demo endpoint...');
+      res = await fetch(`${API}/analyze/demo?language=${STATE.language}`);
+    }
+    if(!res.ok) throw new Error('Both analyze endpoints failed');
+    const jsonData = await res.json();
+    STATE.data = jsonData;
+    hideLoading();
+    renderAll();
+    showToast(t('analysis_complete'),'success');
+    document.getElementById('topbar-status').textContent=t('backend_connected');
+  }catch(e){
+    console.error('runAnalysis error:', e);
+    hideLoading();
+    showToast('Could not reach backend: '+e.message,'error');
+    document.getElementById('topbar-status').textContent=t('demo_mode');
+    loadDemo();
+  }
+  document.getElementById('analyze-btn').disabled=false;
+}
+
+function loadDemo(){
+  STATE.data = {
+    zones:[
+      {zone:"Zone E",ward_name:"Ward 24 - Industrial Edge Slum",population:15000,hours_without_water:24,has_hospital:true,has_school:true,income_level:"low",supply_percent:10,is_anomaly:true,needs_tanker:true,contamination_risk:"CRITICAL",advisory_triggered:true,score:185,current_flow:7,coordinates:{lat:12.9355,lng:77.6451},sms_advisory:"⚠️ WATER ADVISORY [Zone E]: No supply for 24 hrs. BOIL water before drinking. Free tanker dispatched. — AquaEquity / BBMP"},
+      {zone:"Zone A",ward_name:"Ward 11 - Riverbank Settlement",population:12000,hours_without_water:18,has_hospital:true,has_school:true,income_level:"low",supply_percent:20,is_anomaly:true,needs_tanker:true,contamination_risk:"HIGH",advisory_triggered:true,score:165,current_flow:22,coordinates:{lat:12.9634,lng:77.5818},sms_advisory:"⚠️ WATER ADVISORY [Zone A]: No supply for 18 hrs. Boil water. Pipeline restoration underway. — AquaEquity"},
+      {zone:"Zone C",ward_name:"Ward 19 - Old Bus Depot",population:8000,hours_without_water:10,has_hospital:true,has_school:false,income_level:"low",supply_percent:35,is_anomaly:true,needs_tanker:false,contamination_risk:"MODERATE",advisory_triggered:true,score:112,current_flow:10,coordinates:{lat:12.9488,lng:77.6106},sms_advisory:"⚠️ WATER ADVISORY [Zone C]: Low supply. Boil water before use. — AquaEquity"},
+      {zone:"Zone B",ward_name:"Ward 07 - Central Market",population:5000,hours_without_water:2,has_hospital:false,has_school:false,income_level:"high",supply_percent:70,is_anomaly:false,needs_tanker:false,contamination_risk:"LOW",advisory_triggered:false,score:32,current_flow:80,coordinates:{lat:12.9895,lng:77.6021},sms_advisory:""},
+      {zone:"Zone D",ward_name:"Ward 03 - Education Block",population:3000,hours_without_water:1,has_hospital:false,has_school:true,income_level:"medium",supply_percent:85,is_anomaly:false,needs_tanker:false,contamination_risk:"LOW",advisory_triggered:false,score:28,current_flow:61,coordinates:{lat:12.9987,lng:77.5762},sms_advisory:""}
+    ],
+    redistribution_plan:[
+      {from:"Zone D",to:"Zone E",amount_percent:35,reason:"Zone E has been dry for 24 hours and ranks highest on equity score (185). Zone D retains 50% minimum supply."},
+      {from:"Zone B",to:"Zone A",amount_percent:20,reason:"Zone A has been dry 18 hours with hospital + school. Zone B high-income, retains 50%."}
+    ],
+    redistribution_explanation:"This plan prioritizes the most vulnerable — Zone E (15,000 people, 24h dry) and Zone A (hospital + school, low-income, 18h dry). Surplus zones B and D retain 50% minimum. Every allocation is justified by equity scores that weigh outage time, population, and social vulnerability. Aligns with SDG 6 & SDG 10.",
+    distribution_explanation:"Zone E and Zone A rank highest because they combine the most severe water shortage with the highest social vulnerability: low-income communities, hospitals, schools, and large populations. The Isolation Forest ML model flagged 3/5 zones as anomalies based on flow-rate deviation from historical baselines.",
+    contamination_instructions:{
+      "Zone E":"1. Isolate Zone E pipeline and flush at low pressure for 10–15 minutes before restoration.\n2. Collect water sample — verify chlorine residual is above 0.2 mg/L before opening to residents.\n3. Issue boil-water advisory to all 15,000 residents. Confirm receipt before declaring supply safe.\n4. Reason: 24 hours dry — sewage backflow and bacterial contamination risk is CRITICAL.",
+      "Zone A":"1. Check pipeline pressure before restart — must exceed 1 bar to prevent sewage backflow.\n2. Flush dead-end pipelines for 5 minutes and test turbidity.\n3. Gradually restore pressure and monitor for discoloration before clearing for consumption."
+    },
+    tanker_zones:["Zone E","Zone A"],
+    advisory_zones:["Zone E","Zone A","Zone C"]
+  };
+  renderAll();
+}
+
+// ═══════════════════════════════════
+// RENDER
+// ═══════════════════════════════════
+function renderAll(){
+  const d=STATE.data;
+  renderDashboard(d); renderPriority(d); renderRedist(d);
+  renderTanker(d); renderContam(d); renderSMS(d); renderAI(d);
+  updateMap(d.zones);
+  const tb=document.getElementById('tanker-badge');
+  const cb=document.getElementById('contam-badge');
+  const sb=document.getElementById('sms-badge');
+  const tc=d.tanker_zones.length, cc=Object.keys(d.contamination_instructions).length, sc=d.advisory_zones.length;
+  tb.style.display=tc?'':'none'; tb.textContent=tc;
+  cb.style.display=cc?'':'none'; cb.textContent=cc;
+  sb.style.display=sc?'':'none'; sb.textContent=sc;
+  document.getElementById('s-anomaly').textContent=d.zones.filter(z=>z.is_anomaly).length;
+  document.getElementById('s-tanker').textContent=tc;
+  document.getElementById('s-sms').textContent=sc;
+  applyTranslations();
+}
+
+function supplyClass(p){return p>60?'high':p>30?'medium':'low'}
+function riskBadge(r){return r==='CRITICAL'?'red':r==='HIGH'?'amber':r==='MODERATE'?'yellow':'gray'}
+
+function zoneCardHTML(z){
+  const sc=supplyClass(z.supply_percent);
+  const cls=z.is_anomaly?'anomaly':z.supply_percent<30?'critical':'ok';
+  let badges='';
+  if(z.is_anomaly) badges+=`<span class="badge badge-red">⚠️ ${t('anomaly')}</span>`;
+  if(z.needs_tanker) badges+=`<span class="badge badge-amber">🚛 ${t('tanker')}</span>`;
+  if(z.contamination_risk!=='LOW') badges+=`<span class="badge badge-${riskBadge(z.contamination_risk)}">☣️ ${z.contamination_risk}</span>`;
+  if(z.advisory_triggered) badges+=`<span class="badge badge-blue">📢 ${t('advisory')}</span>`;
+  if(!badges) badges=`<span class="badge badge-green">✅ ${t('ok')}</span>`;
+  return `<div class="zone-card ${cls}">
+    <div class="zone-header">
+      <div><div class="zone-name">${z.zone}</div><div class="zone-ward">${z.ward_name}</div></div>
+      <div class="zone-badges">${badges}</div>
+    </div>
+    <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text2);margin-bottom:4px">
+      <span>${t('supply')}: <b style="color:var(--text)">${z.supply_percent}%</b></span>
+      <span>${t('flow')}: <b style="color:var(--text)">${z.current_flow} L/s</b></span>
+    </div>
+    <div class="supply-bar"><div class="supply-fill ${sc}" style="width:${z.supply_percent}%"></div></div>
+    <div class="zone-stats">
+      <span>⏱ ${z.hours_without_water}h ${t('dry')}</span>
+      <span>👥 ${z.population.toLocaleString()}</span>
+      ${z.has_hospital?`<span>🏥 ${t('hospital')}</span>`:''}
+      ${z.has_school?`<span>🏫 ${t('school')}</span>`:''}
+      <span>💰 ${z.income_level}</span>
+      <span>${t('score')}: <b style="color:var(--aqua)">${z.score}</b></span>
+    </div>
+  </div>`;
+}
+
+function renderDashboard(d){document.getElementById('dashboard-zones').innerHTML=d.zones.map(zoneCardHTML).join('')}
+
+function renderPriority(d){
+  const medals=['🥇','🥈','🥉','4️⃣','5️⃣'];
+  document.getElementById('priority-zones').innerHTML=d.zones.map((z,i)=>`
+  <div class="priority-item">
+    <div class="priority-rank">${medals[i]||i+1}</div>
+    <div class="priority-info">
+      <div style="font-size:15px;font-weight:700;margin-bottom:3px">${z.zone}</div>
+      <div style="font-size:11px;color:var(--text3);margin-bottom:7px">${z.ward_name}</div>
+      <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:7px">
+        ${z.is_anomaly?'<span class="badge badge-red">⚠️ ANOMALY</span>':''}
+        ${z.has_hospital?'<span class="badge badge-blue">🏥 Hospital</span>':''}
+        ${z.has_school?'<span class="badge badge-blue">🏫 School</span>':''}
+        ${z.income_level==='low'?'<span class="badge badge-amber">Low Income</span>':''}
+      </div>
+      <div style="font-size:11px;color:var(--text2)">⏱ ${z.hours_without_water}h dry · 👥 ${z.population.toLocaleString()} · 💧 ${z.supply_percent}%</div>
+    </div>
+    <div><div class="priority-score">${z.score}</div><div class="score-label">Score</div></div>
+  </div>`).join('');
+  document.getElementById('priority-ai-box').style.display='';
+  document.getElementById('priority-explanation').textContent=d.distribution_explanation||'';
+}
+
+function renderRedist(d){
+  const plan=d.redistribution_plan||[];
+  let html=plan.length===0?`<div class="empty-state"><div class="empty-icon">✅</div><p>No redistribution needed.</p></div>`:'';
+  if(plan.length){
+    html=`<div class="ai-box"><div class="ai-box-header">🤖 AI Justification</div><div class="ai-box-text">${d.redistribution_explanation}</div></div>`;
+    html+=plan.map(p=>`
+    <div class="redist-card">
+      <div class="redist-flow">
+        <div class="redist-zone redist-from"><div style="font-size:10px;color:var(--text3);margin-bottom:2px">FROM</div><div>${p.from}</div></div>
+        <div style="text-align:center"><div class="redist-amount">${p.amount_percent}%</div><div style="font-size:10px;color:var(--text3)">sending</div></div>
+        <div class="redist-zone redist-to"><div style="font-size:10px;color:var(--text3);margin-bottom:2px">TO</div><div>${p.to}</div></div>
+      </div>
+      <div class="redist-reason">💬 ${p.reason}</div>
+    </div>`).join('');
+    html+=`<div id="redist-confirm-area" style="margin-top:14px">
+      <button class="topbar-btn btn-wide" onclick="approveRedist()">✅ APPROVE REDISTRIBUTION</button>
+    </div>
+    <div id="redist-ok" style="display:none" class="ai-box"><div class="ai-box-text" style="color:var(--green);font-weight:600">✅ Redistribution order sent to pump operators</div></div>`;
+  }
+  document.getElementById('redistribution-content').innerHTML=html;
+}
+function approveRedist(){
+  document.getElementById('redist-confirm-area').style.display='none';
+  document.getElementById('redist-ok').style.display='';
+  showToast('✅ Redistribution order approved','success');
+}
+
+function renderTanker(d){
+  const zones=d.zones.filter(z=>z.needs_tanker);
+  const container=document.getElementById('tanker-content');
+  if(!zones.length){container.innerHTML=`<div class="empty-state"><div class="empty-icon">✅</div><p>No tanker dispatch needed. All zones served.</p></div>`;return}
+  container.innerHTML=zones.map(z=>{
+    const id='tk_'+z.zone.replace(' ','');
+    return `<div class="tanker-card">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px">
+        <div style="font-size:34px">🚛</div>
+        <div><div style="font-size:15px;font-weight:700">${z.zone} — ${z.ward_name}</div>
+          <div style="font-size:12px;color:var(--text2)">👥 ${z.population.toLocaleString()} · ⏱ ${z.hours_without_water}h dry · Low income</div></div>
+      </div>
+      <div style="display:flex;gap:5px;margin-bottom:10px">
+        <span class="badge badge-red">⚠️ ANOMALY</span>
+        <span class="badge badge-amber">☣️ ${z.contamination_risk}</span>
+      </div>
+      <div id="tkbtn-${id}">
+        <button class="topbar-btn btn-wide" onclick="dispatchTanker('${id}','${z.zone}')">🚛 REQUEST MUNICIPAL TANKER</button>
+      </div>
+      <div id="tkconf-${id}" class="tanker-confirm-box">
+        <p>✅ Tanker dispatched to <b>${z.zone}</b><br>
+        Residents charged: ₹0 — Municipal Relief Fund<br>
+        ETA: 45 minutes</p>
+      </div>
+    </div>`;
+  }).join('');
+}
+function dispatchTanker(id,zone){
+  document.getElementById('tkbtn-'+id).style.display='none';
+  document.getElementById('tkconf-'+id).style.display='';
+  showToast('🚛 Tanker dispatched to '+zone,'success');
+}
+
+function renderContam(d){
+  const zones=d.zones.filter(z=>z.contamination_risk==='HIGH'||z.contamination_risk==='CRITICAL');
+  const container=document.getElementById('contamination-content');
+  if(!zones.length){container.innerHTML=`<div class="empty-state"><div class="empty-icon">✅</div><p>No high-risk contamination zones.</p></div>`;return}
+  container.innerHTML=zones.map(z=>{
+    const crit=z.contamination_risk==='CRITICAL';
+    const id='ct_'+z.zone.replace(' ','');
+    const steps=(d.contamination_instructions[z.zone]||'').split('\n').filter(s=>s.trim());
+    const stepsHTML=steps.map((s,i)=>`<div class="step-item"><div class="step-num">${i+1}</div><div class="step-text">${s.replace(/^\d+\.\s*/,'')}</div></div>`).join('');
+    return `<div class="contam-card ${crit?'critical':'high'}">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+        <div><div style="font-size:15px;font-weight:700">${z.zone}</div><div style="font-size:11px;color:var(--text3)">${z.ward_name}</div></div>
+        <span class="badge badge-${crit?'red':'amber'}">☣️ ${z.contamination_risk}</span>
+      </div>
+      <div style="font-size:12px;color:var(--text2);margin-bottom:10px">⏱ ${z.hours_without_water}h dry — sewage backflow risk</div>
+      <div>${stepsHTML}</div>
+      <button class="safe-btn" id="sbtn-${id}" onclick="markSafe('${id}','${z.zone}')">✅ Mark as Safe</button>
+      <div id="sconf-${id}" style="display:none;margin-top:8px;font-size:13px;color:var(--green)">✅ Zone marked safe — ${z.zone}</div>
+    </div>`;
+  }).join('');
+}
+function markSafe(id,zone){document.getElementById('sbtn-'+id).style.display='none';document.getElementById('sconf-'+id).style.display='';showToast('✅ '+zone+' marked safe','success')}
+
+function renderSMS(d){
+  const zones=d.zones.filter(z=>z.advisory_triggered);
+  const container=document.getElementById('sms-content');
+  if(!zones.length){container.innerHTML=`<div class="empty-state"><div class="empty-icon">✅</div><p>No SMS advisories needed.</p></div>`;return}
+  container.innerHTML=zones.map(z=>{
+    const id='sm_'+z.zone.replace(' ','');
+    return `<div class="sms-card">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+        <div><div style="font-size:15px;font-weight:700">${z.zone}</div><div style="font-size:11px;color:var(--text3)">${z.population.toLocaleString()} residents</div></div>
+        <div style="display:flex;gap:5px"><span class="badge badge-aqua">FSSAI ✅</span><span class="badge badge-blue">WHO ✅</span></div>
+      </div>
+      <div class="sms-preview">${z.sms_advisory||'No advisory.'}</div>
+      <div id="smbtn-${id}">
+        <button class="topbar-btn btn-wide" onclick="sendSMS('${id}','${z.zone}',${z.population})">📤 SEND TO ALL RESIDENTS</button>
+      </div>
+      <div id="smconf-${id}" class="sms-confirm">✅ Advisory sent to ${z.population.toLocaleString()} residents — ${new Date().toLocaleString('en-IN')}</div>
+    </div>`;
+  }).join('');
+}
+function sendSMS(id,zone,pop){
+  document.getElementById('smbtn-'+id).style.display='none';
+  document.getElementById('smconf-'+id).style.display='';
+  showToast('📢 Advisory sent to '+pop.toLocaleString()+' residents — '+zone,'success');
+}
+
+function renderAI(d){
+  document.getElementById('ai-content').innerHTML=`
+  <div class="sdg-badges">
+    <span class="sdg-badge sdg-6">💧 SDG 6: Clean Water</span>
+    <span class="sdg-badge sdg-10">⚖️ SDG 10: Reduced Inequalities</span>
+    <span class="sdg-badge sdg-3">🏥 SDG 3: Good Health</span>
+  </div>
+  <div class="expl-section">
+    <h3>📊 Distribution Logic</h3>
+    <p style="font-size:13px;line-height:1.75;color:var(--text)">${d.distribution_explanation}</p>
+  </div>
+  <div class="expl-section">
+    <h3>🔄 Redistribution Justification</h3>
+    <p style="font-size:13px;line-height:1.75;color:var(--text)">${d.redistribution_explanation}</p>
+  </div>
+  <div class="expl-section">
+    <h3>📐 Equity Score Formula</h3>
+    <div style="background:var(--bg3);border-radius:9px;padding:14px;font-family:monospace;font-size:12px;color:var(--aqua);line-height:1.9">
+      score = (hours_without_water × 3)<br>
+      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; + (population ÷ 1000 × 2)<br>
+      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; + has_hospital × 40<br>
+      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; + has_school × 20<br>
+      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; + (income_level == "low") × 25<br>
+      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; + (100 − supply_percent) × 0.5
+    </div>
+  </div>
+  <div class="expl-section">
+    <h3>🤖 Isolation Forest ML</h3>
+    <p style="font-size:13px;line-height:1.75;color:var(--text2)">
+      Learns each zone's normal flow pattern from 30 historical readings.
+      Unlike fixed thresholds, it adapts to each zone's baseline — a wedding surge in Zone B
+      won't trigger a false alarm, but Zone E's 94% flow drop is immediately flagged.
+      Currently: <b style="color:var(--aqua)">${d.zones.filter(z=>z.is_anomaly).length}/${d.zones.length}</b> zones anomalous.
+    </p>
+  </div>`;
+}
+
+// ═══════════════════════════════════
+// ROLE-SPECIFIC SCREENS
+// ═══════════════════════════════════
+async function loadTankerOp(){
+  document.getElementById('to-info').textContent='Review zones below. Confirm dispatch when your tanker departs.';
+  const c=document.getElementById('tanker-op-content');
+  c.innerHTML='<div class="empty-state"><div class="empty-icon">🔄</div><p>Loading…</p></div>';
+  try{
+    const res=await fetch(`${API}/analyze?language=${STATE.language}`);
+    const data=await res.json();
+    const zones=data.tanker_zones.map(zn=>data.zones.find(z=>z.zone===zn)).filter(Boolean);
+    if(!zones.length){c.innerHTML=`<div class="empty-state"><div class="empty-icon">✅</div><p>${t('no_tanker')}</p></div>`;return}
+    c.innerHTML=zones.map(zone=>{
+      const id='to_'+zone.zone.replace(' ','');
+      return `<div class="tanker-card">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px">
+          <div style="font-size:32px">🚛</div>
+          <div><div style="font-size:15px;font-weight:700">${zone.zone}</div>
+            <div style="font-size:12px;color:var(--text2)">${zone.ward_name}</div>
+            <div style="font-size:12px;color:var(--text2)">👥 ${zone.population.toLocaleString()} · ⏱ ${zone.hours_without_water}h dry</div></div>
+        </div>
+        <div id="tobtn-${id}">
+          <button class="btn-sm btn-aqua btn-wide" onclick="confirmDispatch('${id}','${zone.zone}')">${t('confirm_dispatch')}</button>
+        </div>
+        <div id="toconf-${id}" style="display:none;margin-top:8px;color:var(--green);font-size:13px">✅ Departing now for ${zone.zone}</div>
+      </div>`;
+    }).join('');
+  }catch(e){c.innerHTML=`<div class="empty-state"><div class="empty-icon">⚠️</div><p>Backend offline. Start Python server first.</p></div>`}
+}
+function confirmDispatch(id,zone){document.getElementById('tobtn-'+id).style.display='none';document.getElementById('toconf-'+id).style.display='';showToast('🚛 Departing for '+zone,'success')}
+
+async function loadHealthOp(){
+  const c=document.getElementById('health-content');
+  c.innerHTML='<div class="empty-state"><div class="empty-icon">🔄</div><p>Loading…</p></div>';
+  try{
+    const res=await fetch(`${API}/analyze?language=${STATE.language}`);
+    const data=await res.json();
+    const zones=data.zones.filter(z=>z.contamination_risk==='HIGH'||z.contamination_risk==='CRITICAL');
+    if(!zones.length){c.innerHTML=`<div class="empty-state"><div class="empty-icon">✅</div><p>${t('no_contam')}</p></div>`;return}
+    c.innerHTML=zones.map(zone=>{
+      const crit=zone.contamination_risk==='CRITICAL';
+      const steps=(data.contamination_instructions[zone.zone]||'No instructions.').split('\n').filter(s=>s.trim());
+      const stepsHTML=steps.map((s,i)=>`<div class="step-item"><div class="step-num">${i+1}</div><div class="step-text">${s.replace(/^\d+\.\s*/,'')}</div></div>`).join('');
+      const smsText=zone.sms_advisory||'';
+      return `<div class="contam-card ${crit?'critical':'high'}" style="margin-bottom:14px">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+          <div><div style="font-size:15px;font-weight:700">${zone.zone}</div><div style="font-size:11px;color:var(--text3)">${zone.ward_name}</div></div>
+          <span class="badge badge-${crit?'red':'amber'}">☣️ ${zone.contamination_risk}</span>
+        </div>
+        <div style="font-size:12px;color:var(--text2);margin-bottom:10px">⏱ ${zone.hours_without_water}h dry · ${zone.population.toLocaleString()} at risk</div>
+        <div>${stepsHTML}</div>
+        ${smsText?`<div class="ai-box" style="margin-top:10px"><div class="ai-box-header">📢 SMS Advisory</div><div class="ai-box-text" style="font-size:12px">${smsText}</div></div>`:''}
+      </div>`;
+    }).join('');
+  }catch(e){c.innerHTML=`<div class="empty-state"><div class="empty-icon">⚠️</div><p>Backend offline. Start Python server first.</p></div>`}
+}
+
+// ═══════════════════════════════════
+// UI HELPERS
+// ═══════════════════════════════════
+function showLoading(text,sub){
+  document.getElementById('loading-overlay').style.display='flex';
+  document.getElementById('loading-text').textContent=text;
+  document.getElementById('loading-sub').textContent=sub;
+}
+function hideLoading(){document.getElementById('loading-overlay').style.display='none'}
+
+let toastT;
+function showToast(msg,type){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.className='toast show '+(type||'');
+  clearTimeout(toastT); toastT=setTimeout(()=>{t.className='toast'},3500);
+}
+
+// ═══════════════════════════════════
+// INIT
+// ═══════════════════════════════════
+window.addEventListener('load',()=>{
+  // Restore selected lang button
+  document.querySelectorAll('#lang-grid .lang-btn').forEach(btn=>{
+    const onclick = btn.getAttribute('onclick')||'';
+    btn.classList.toggle('selected', onclick.includes("'"+STATE.language+"'"));
+  });
+});
+</script>
+</body>
+</html>
